@@ -66,6 +66,23 @@ http://127.0.0.1:5000
 
 ---
 
+## Automatic updates
+
+The GitHub Actions workflow keeps the site in sync with Discogs:
+
+- **Hourly:** fetches discs added to the collection and drops removed ones. If nothing changed, the site isn't rebuilt.
+- **Monthly:** refreshes every disc, to pick up corrections made on Discogs.
+
+GitHub may start scheduled runs late. To update right away, use **Run workflow** in the Actions tab, and tick the checkbox there to refresh every disc.
+
+To do the quick update locally:
+
+```bash
+python scrape_collection.py --changes-only
+```
+
+---
+
 ## Refreshing covers
 
 Force a full cover re-fetch after changing sources or override logic:
@@ -96,7 +113,7 @@ Or force the Discogs primary image:
 }
 ```
 
-Overrides are applied on every scrape and take priority over the automatic Deezer → Discogs fallback chain.
+Overrides for discs already in the collection are applied on a full refresh (monthly, or run manually). They take priority over the automatic Deezer → Discogs fallback chain.
 
 ---
 

@@ -35,6 +35,8 @@ COVERS_DIR = ROOT / "covers"
 OVERRIDES_PATH = ROOT / "covers_override.json"
 
 REFRESH_COVERS = os.environ.get("REFRESH_COVERS") == "1" or "--refresh-covers" in sys.argv
+# Only fetch releases that aren't in the DB yet, instead of refreshing them all.
+CHANGES_ONLY = "--changes-only" in sys.argv
 
 SCHEMA_COLUMNS = [
     ("release_id", "INTEGER PRIMARY KEY"),
@@ -412,7 +414,13 @@ def main():
 
     count = 0
     items, total = fetch_collection(discogs, username)
-    for i, item in enumerate(items, 1):
+    to_fetch = items
+    if CHANGES_ONLY:
+        known = {row[0] for row in conn.execute("SELECT release_id FROM releases")}
+        to_fetch = [item for item in items if item["basic_information"]["id"] not in known]
+        print(f"{len(items)} releases on Discogs, {len(to_fetch)} new.")
+
+    for i, item in enumerate(to_fetch, 1):
         info = item["basic_information"]
         release_id = info["id"]
         artist = format_artists(info.get("artists", []))
@@ -462,7 +470,7 @@ def main():
     removed = prune_removed(conn, items, total)
     dump_csv(conn)
     conn.close()
-    print(f"\nDone. {count} releases ({removed} removed) in {DB_PATH.name} / {CSV_PATH.name}. Covers in covers/.")
+    print(f"\nDone. {count} releases fetched, {removed} removed in {DB_PATH.name} / {CSV_PATH.name}. Covers in covers/.")
 
 
 if __name__ == "__main__":
