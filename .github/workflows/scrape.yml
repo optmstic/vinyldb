@@ -2,8 +2,21 @@ name: scrape-and-publish
 
 on:
   schedule:
-    - cron: "0 20 * * *"   # daily at 20:00 UTC
+    - cron: "17 * * * *"   # hourly: only fetch added / drop removed discs
+    - cron: "47 3 1 * *"   # monthly: refresh every disc
   workflow_dispatch:         # manual run button
+    inputs:
+      full:
+        description: "Refresh every disc (slow), not just added/removed ones"
+        type: boolean
+        default: false
+
+# Never let two runs push at the same time.
+concurrency:
+  group: scrape-and-publish
+
+env:
+  FULL: ${{ github.event.schedule == '47 3 1 * *' || inputs.full == true }}
 
 permissions:
   contents: write            # needed to push the updated site/ and covers/
@@ -13,6 +26,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # latest commit, even if this run was queued
 
       - uses: actions/setup-python@v5
         with:
@@ -26,10 +41,23 @@ jobs:
         env:
           DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
           DISCOGS_USERNAME: ${{ secrets.DISCOGS_USERNAME }}
-        run: python scrape_collection.py
+        run: |
+          if [ "$FULL" = "true" ]; then
+            python scrape_collection.py
+          else
+            python scrape_collection.py --changes-only
+          fi
 
+      # The build stamps the current date, so skip it when nothing changed.
+      # The monthly run always builds: its commit also stops GitHub from
+      # disabling the schedule after 60 days without repository activity.
       - name: Build static site
-        run: python build_static.py
+        run: |
+          if [ "$FULL" = "true" ] || [ -n "$(git status --porcelain collection.db collection.csv covers/)" ]; then
+            python build_static.py
+          else
+            echo "Collection unchanged, not rebuilding."
+          fi
 
       - name: Commit and push if changed
         run: |
