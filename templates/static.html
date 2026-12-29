@@ -60,9 +60,10 @@
   /* Newest record */
   .hero { background: var(--blue); color: #fff; overflow: hidden; }
   .hero > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; padding: 20px var(--gutter) 48px; }
-  .hero h1 { font-size: clamp(64px, 10.6vw, 168px); }
-  .hero .new { margin-top: 20px; font-size: 19px; }
-  .hero .new b { display: block; font-size: 26px; line-height: 1.2; }
+  .hero h1 { font-size: clamp(56px, 8vw, 128px); }
+  .hero h1.long { font-size: clamp(38px, 4.8vw, 76px); }
+  .hero .new { margin-bottom: 8px; font-size: 20px; font-weight: 600; }
+  .hero .by { margin-top: 14px; font-size: 26px; font-weight: 600; }
   .hero .sleeve { width: 64%; --out: 52%; }
   .btn { display: inline-flex; align-items: center; min-height: 48px; margin-top: 22px; padding: 0 24px; background: #fff; color: var(--ink); border-radius: 6px; font-weight: 700; }
   .btn:hover { background: var(--ink); color: #fff; }
@@ -127,7 +128,8 @@
     .logo { font-size: 28px; }
     .hero > div { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 32px; }
     .hero .sleeve { grid-row: 1; }
-    .hero h1 { font-size: 21vw; }
+    .hero h1 { font-size: 15vw; }
+    .hero h1.long { font-size: 10vw; }
     .bar h2 { flex: 1 0 100%; }
     #sort { flex: 1; }
     .grid, .more .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -357,8 +359,9 @@
     $("#hero").style.setProperty("--l", tone(r));
     $("#hero").innerHTML = `
       <div>
-        <h1>${RELEASES.length} records</h1>
-        <p class="new">Just in <b>${esc(r.album)}</b> ${esc(r.artist)}</p>
+        <p class="new">Just in</p>
+        <h1${r.album.length > 24 ? ' class="long"' : ""}>${esc(r.album)}</h1>
+        <p class="by">${esc(r.artist)}</p>
         <a class="btn" href="#r${r.release_id}">View record</a>
       </div>
       ${sleeve(r, { big: true })}`;
@@ -368,7 +371,7 @@
     const rows = filtered();
     const browsing = searchEl.value.trim() || category !== "all";
     $("#front").hidden = Boolean(browsing) || !RELEASES.length;
-    $("#heading").textContent = `${searchEl.value.trim() ? "Results" : CATEGORIES[category][0]} (${rows.length})`;
+    $("#heading").textContent = searchEl.value.trim() ? "Results" : CATEGORIES[category][0];
     $("#empty").hidden = rows.length > 0;
     gridEl.hidden = view !== "grid";
     tblEl.hidden = view !== "list" || !rows.length;
