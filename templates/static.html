@@ -165,6 +165,7 @@
   <span class="spacer"></span>
   <input id="search" type="search" placeholder="Search" aria-label="Search the collection">
   <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
+  <select id="style" aria-label="Subgenre"></select>
   <select id="sort" aria-label="Sort by">
     <option value="artist">Sort: Artist</option>
     <option value="album">Sort: Album</option>
@@ -207,7 +208,7 @@
 
   let sortKey = "artist", sortDir = 1, view = "grid";
 
-  const searchEl = $("#search"), genreEl = $("#genre");
+  const searchEl = $("#search"), genreEl = $("#genre"), styleEl = $("#style");
 
   $("#gen").textContent = DATA.generated_at ? `updated ${DATA.generated_at.slice(0,10)}` : "";
 
@@ -234,10 +235,27 @@
     [r.artist, r.album, r.genre, r.style, r.original_year, r.year, r.country, r.reissue, r.edition, r.color]
       .filter(Boolean).join(" ")
   )]));
-  function addOptions(el, values) {
-    values.forEach(v => el.add(new Option(v, v)));
+  function splitStyles(s) {
+    return (s || "").split(",").map(t => t.trim()).filter(Boolean);
   }
-  addOptions(genreEl, [...new Set(RELEASES.flatMap(r => splitGenres(r.genre)))].sort());
+  [...new Set(RELEASES.flatMap(r => splitGenres(r.genre)))].sort()
+    .forEach(g => genreEl.add(new Option(g, g)));
+
+  function inGenre(r) {
+    return !genreEl.value || splitGenres(r.genre).includes(genreEl.value);
+  }
+  // List only the subgenres found in the chosen genre, with how many discs have each.
+  function fillStyles() {
+    const chosen = styleEl.value;
+    const counts = new Map();
+    RELEASES.filter(inGenre).forEach(r => splitStyles(r.style).forEach(s =>
+      counts.set(s, (counts.get(s) || 0) + 1)));
+    styleEl.replaceChildren(new Option("All subgenres", ""),
+      ...[...counts.keys()].sort((a, b) => a.localeCompare(b))
+        .map(s => new Option(`${s} (${counts.get(s)})`, s)));
+    styleEl.value = counts.has(chosen) ? chosen : "";
+  }
+  fillStyles();
 
   function money(r) {
     if (r.lowest_price == null) return "";
@@ -264,7 +282,8 @@
   function filtered() {
     const words = fold(searchEl.value).split(/\s+/).filter(Boolean);
     const out = RELEASES.filter(r =>
-      (!genreEl.value || splitGenres(r.genre).includes(genreEl.value)) &&
+      inGenre(r) &&
+      (!styleEl.value || splitStyles(r.style).includes(styleEl.value)) &&
       words.every(w => SEARCH_TEXT.get(r).includes(w))
     );
     out.sort((a, b) => {
@@ -354,7 +373,8 @@
   }
 
   searchEl.addEventListener("input", render);
-  genreEl.addEventListener("change", render);
+  genreEl.addEventListener("change", () => { fillStyles(); render(); });
+  styleEl.addEventListener("change", render);
   sortEl.addEventListener("change", () => { sortKey = sortEl.value; render(); });
   dirEl.addEventListener("click", () => { sortDir *= -1; render(); });
   document.querySelectorAll("#tbl th[data-key]").forEach(th => {
