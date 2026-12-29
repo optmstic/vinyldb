@@ -14,7 +14,7 @@ Personal project for browsing and publishing a Discogs vinyl collection.
 - Fetches cover art from Deezer, with Discogs image fallback
 - Supports manual cover overrides through `covers_override.json`
 - Provides a local Flask viewer
-- Lets you search and filter the collection by genre and country
+- Lets you search the collection and filter it by genre
 - Generates a static `docs/` site for GitHub Pages, with covers shrunk to load fast
 - Includes a GitHub Actions workflow for scheduled collection refreshes
 

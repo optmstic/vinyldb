@@ -165,7 +165,6 @@
   <span class="spacer"></span>
   <input id="search" type="search" placeholder="Search" aria-label="Search the collection">
   <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
-  <select id="country" aria-label="Country"><option value="">All countries</option></select>
   <select id="sort" aria-label="Sort by">
     <option value="artist">Sort: Artist</option>
     <option value="album">Sort: Album</option>
@@ -208,7 +207,7 @@
 
   let sortKey = "artist", sortDir = 1, view = "grid";
 
-  const searchEl = $("#search"), genreEl = $("#genre"), countryEl = $("#country");
+  const searchEl = $("#search"), genreEl = $("#genre");
 
   $("#gen").textContent = DATA.generated_at ? `updated ${DATA.generated_at.slice(0,10)}` : "";
 
@@ -239,7 +238,6 @@
     values.forEach(v => el.add(new Option(v, v)));
   }
   addOptions(genreEl, [...new Set(RELEASES.flatMap(r => splitGenres(r.genre)))].sort());
-  addOptions(countryEl, DATA.countries);
 
   function money(r) {
     if (r.lowest_price == null) return "";
@@ -267,7 +265,6 @@
     const words = fold(searchEl.value).split(/\s+/).filter(Boolean);
     const out = RELEASES.filter(r =>
       (!genreEl.value || splitGenres(r.genre).includes(genreEl.value)) &&
-      (!countryEl.value || r.country === countryEl.value) &&
       words.every(w => SEARCH_TEXT.get(r).includes(w))
     );
     out.sort((a, b) => {
@@ -358,7 +355,6 @@
 
   searchEl.addEventListener("input", render);
   genreEl.addEventListener("change", render);
-  countryEl.addEventListener("change", render);
   sortEl.addEventListener("change", () => { sortKey = sortEl.value; render(); });
   dirEl.addEventListener("click", () => { sortDir *= -1; render(); });
   document.querySelectorAll("#tbl th[data-key]").forEach(th => {
