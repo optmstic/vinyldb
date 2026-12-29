@@ -95,7 +95,7 @@
   th button { padding: 6px 0; background: none; border: 0; font-weight: 700; }
   th button:hover { color: var(--ink); text-decoration: underline; }
   tbody tr { cursor: pointer; }
-  tbody tr:hover { background: var(--l); }
+  @media (hover: hover) { tbody tr:hover { background: var(--l); } tbody tr:hover td { color: var(--ink) !important; } }
   td a { font-weight: 800; }
   td.year, td.country { white-space: nowrap; }
   td.pic { width: 128px; }
@@ -134,7 +134,7 @@
     .hero h1 { font-size: 15vw; }
     .hero h1.long { font-size: 10vw; }
     .bar h2 { flex: 1 0 100%; }
-    #sort { flex: 1; }
+    #sort { flex: 1; min-width: 0; }
     .grid, .more .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .card { padding: 18px 14px 16px; gap: 14px; }
     .card h3 { font-size: 16px; }
@@ -147,12 +147,17 @@
   @media (max-width: 900px) {
     thead { display: none; }
     tbody { display: block; }
-    tr { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 12px; padding: 12px var(--gutter); border-bottom: 1px solid var(--line); }
-    td, td:first-child { padding: 0; border: 0; grid-column: 2 / -1; width: auto; }
-    td:empty { display: none; }
-    td.pic { grid-column: 1; grid-row: 1 / span 5; }
-    td.album { grid-column: 2; grid-row: 1; }
-    td.year { grid-column: 3; grid-row: 1; }
+    tr { display: grid; grid-template: 1fr auto auto auto 1fr / 132px auto minmax(0, 1fr); column-gap: 14px; height: 104px; padding-right: var(--gutter); border-bottom: 1px solid var(--line); }
+    td, td:first-child { grid-column: 2 / -1; width: auto; min-width: 0; padding: 0; border: 0; }
+    td:empty, td.country { display: none; }
+    td.pic { grid-area: 1 / 1 / -1 / 2; display: flex; align-items: center; padding-left: 14px; background: var(--l); overflow: hidden; }
+    td .sleeve { width: 76px; }
+    td.album { grid-row: 2; font-size: 17px; line-height: 1.2; }
+    td.artist { grid-row: 3; margin-top: 2px; font-size: 15px; }
+    td.year { grid-area: 4 / 2; }
+    td.press { grid-area: 4 / 3; margin-left: -4px; }
+    td.year, td.press { font-size: 14px; color: var(--muted); }
+    td.artist, td.press { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -351,11 +356,11 @@
     return `
       <tr data-id="${r.release_id}" style="--l:${tone(r)}">
         <td class="pic">${sleeve(r)}</td>
-        <td class="album"><a href="#r${r.release_id}">${esc(r.album)}</a></td>
-        <td>${esc(r.artist)}</td>
+        <td class="album"><a class="clip" href="#r${r.release_id}">${esc(r.album)}</a></td>
+        <td class="artist">${esc(r.artist)}</td>
         <td class="year">${displayYear(r)}</td>
         <td class="country">${esc(r.country)}</td>
-        <td>${esc(press(r))}</td>
+        <td class="press">${esc(press(r))}</td>
       </tr>`;
   }
 
