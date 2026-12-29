@@ -4,11 +4,13 @@ Reads collection.db, writes docs/index.html + docs/data.json, and shrinks
 covers/ into docs/covers/.
 """
 
+import colorsys
 import json
 import shutil
 import sqlite3
 import sys
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image
@@ -21,7 +23,7 @@ DB_PATH = ROOT / "collection.db"
 COVERS_DIR = ROOT / "covers"
 SITE_DIR = ROOT / "docs"
 TEMPLATE = ROOT / "templates" / "static.html"
-COVER_SIZE = 400  # px; about twice the size shown, for sharp high-density screens
+COVER_SIZE = 500  # px; about twice the size shown, for sharp high-density screens
 
 
 def embed_json(data):
@@ -40,6 +42,24 @@ def shrink_cover(src, dest):
         shutil.copy(src, dest)
 
 
+@lru_cache(maxsize=None)
+def cover_hue(path, _modified):
+    """Hue (0-359) of the most prominent colour on a cover, or None if it has little colour."""
+    try:
+        with Image.open(path) as img:
+            img.draft("RGB", (64, 64))
+            pixels = img.convert("RGB").resize((24, 24), Image.Resampling.BOX).tobytes()
+    except OSError:
+        return None
+    weights = {}
+    for i in range(0, len(pixels), 3):
+        h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in pixels[i:i + 3]))
+        if v > 0.27:
+            weights[round(h * 12) % 12] = weights.get(round(h * 12) % 12, 0) + s * s * v
+    hue, weight = max(weights.items(), key=lambda kv: kv[1], default=(0, 0))
+    return hue * 30 if weight > 8 else None
+
+
 def load_releases():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -54,7 +74,22 @@ def load_releases():
         """
     ).fetchall()
     conn.close()
-    return [dict(r) for r in rows]
+    releases = [dict(r) for r in rows]
+    for r in releases:
+        cover = ROOT / r["cover_path"] if r["cover_path"] else None
+        r["tone"] = cover_hue(cover, cover.stat().st_mtime) if cover and cover.exists() else None
+    return releases
+
+
+def load_data():
+    releases = load_releases()
+    return {
+        "releases": releases,
+        "genres": sorted({g.strip() for r in releases for g in (r["genre"] or "").split(",") if g.strip()}),
+        "countries": sorted({r["country"] for r in releases if r["country"]}),
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "count": len(releases),
+    }
 
 
 def main():
@@ -63,18 +98,7 @@ def main():
         sys.exit(1)
 
     SITE_DIR.mkdir(exist_ok=True)
-    releases = load_releases()
-
-    genres = sorted({g.strip() for r in releases for g in (r["genre"] or "").split(",") if g.strip()})
-    countries = sorted({r["country"] for r in releases if r["country"]})
-
-    data = {
-        "releases": releases,
-        "genres": genres,
-        "countries": countries,
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "count": len(releases),
-    }
+    data = load_data()
     (SITE_DIR / "data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
     html = TEMPLATE.read_text(encoding="utf-8")
@@ -96,7 +120,7 @@ def main():
     # Jekyll off so dotfiles/underscores in site/ aren't skipped.
     (SITE_DIR / ".nojekyll").write_text("")
 
-    print(f"Built docs/ with {len(releases)} releases.")
+    print(f"Built docs/ with {data["count"]} releases.")
 
 
 if __name__ == "__main__":
