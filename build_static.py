@@ -1,6 +1,7 @@
 """Build the static site that gets published to GitHub Pages.
 
-Reads collection.db, writes site/index.html + site/data.json, copies covers/.
+Reads collection.db, writes docs/index.html + docs/data.json, and shrinks
+covers/ into docs/covers/.
 """
 
 import json
@@ -10,6 +11,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from PIL import Image
+
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -18,6 +21,23 @@ DB_PATH = ROOT / "collection.db"
 COVERS_DIR = ROOT / "covers"
 SITE_DIR = ROOT / "docs"
 TEMPLATE = ROOT / "templates" / "static.html"
+COVER_SIZE = 400  # px; about twice the size shown, for sharp high-density screens
+
+
+def embed_json(data):
+    """JSON that is safe inside a <script> tag, whatever the titles contain."""
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def shrink_cover(src, dest):
+    try:
+        with Image.open(src) as img:
+            img = img.convert("RGB")
+            img.thumbnail((COVER_SIZE, COVER_SIZE), Image.Resampling.LANCZOS)
+            img.save(dest, "JPEG", quality=82, optimize=True, progressive=True)
+    except OSError as e:
+        print(f"  warning: can't shrink {src.name}, copying it: {e}", file=sys.stderr)
+        shutil.copy(src, dest)
 
 
 def load_releases():
@@ -58,14 +78,16 @@ def main():
     (SITE_DIR / "data.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
 
     html = TEMPLATE.read_text(encoding="utf-8")
-    html = html.replace("__EMBEDDED_DATA__", json.dumps(data, ensure_ascii=False))
+    html = html.replace("__EMBEDDED_DATA__", embed_json(data))
     (SITE_DIR / "index.html").write_text(html, encoding="utf-8")
 
     site_covers = SITE_DIR / "covers"
     if site_covers.exists():
         shutil.rmtree(site_covers)
     if COVERS_DIR.exists():
-        shutil.copytree(COVERS_DIR, site_covers)
+        site_covers.mkdir()
+        for src in sorted(COVERS_DIR.glob("*.jpg")):
+            shrink_cover(src, site_covers / src.name)
 
     favicon = ROOT / "favicon.svg"
     if favicon.exists():

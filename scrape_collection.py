@@ -14,6 +14,7 @@ import re
 import sqlite3
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import requests
@@ -223,9 +224,31 @@ def title_similarity(a, b):
     return difflib.SequenceMatcher(None, a, b).ratio()
 
 
-def pick_best_deezer(candidates, want_title, want_year):
+def artist_matches(found, wanted):
+    """True if a Deezer artist name plausibly is the Discogs artist.
+
+    Collaborations ("A And B") are often listed under just one of the names.
+    """
+    def norm(s):
+        s = strip_parens(s).lower()
+        folded = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
+        words = [w for w in norm_title(folded).split() if w not in ("the", "and")]
+        # Names like "!!!" have no word characters at all: compare them as they are.
+        return " ".join(words) or s
+
+    found, wanted = norm(found or ""), norm(wanted or "")
+    if not found or not wanted:
+        return False
+    if set(found.split()) <= set(wanted.split()):
+        return True
+    return difflib.SequenceMatcher(None, found, wanted).ratio() >= 0.7
+
+
+def pick_best_deezer(candidates, want_artist, want_title, want_year):
     best, best_score = None, 0.0
     for c in candidates:
+        if not artist_matches(c["artist"], want_artist):
+            continue
         sim = title_similarity(c["title"], want_title)
         if sim < 0.55:
             continue
@@ -263,13 +286,14 @@ def fetch_deezer_cover(http, artist, album, year):
     candidates = [
         {
             "title": c.get("title"),
+            "artist": (c.get("artist") or {}).get("name"),
             "year": (c.get("release_date") or "")[:4] or None,
             "art": c.get("cover_xl") or c.get("cover_big"),
         }
         for c in results
         if c.get("cover_xl") or c.get("cover_big")
     ]
-    best = pick_best_deezer(candidates, album, year)
+    best = pick_best_deezer(candidates, artist, album, year)
     return best["art"] if best else None
 
 

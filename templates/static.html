@@ -41,6 +41,13 @@
     border: 1px solid var(--border); border-radius: 4px;
     padding: 6px 10px; font-size: 12px; font-family: inherit; cursor: pointer;
   }
+  header input {
+    background: #000; color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 6px 10px; font-size: 12px; font-family: inherit; width: 160px;
+  }
+  header select { max-width: 130px; }
+  .empty { color: var(--muted); text-align: center; padding: 60px 0; }
   header button { color: var(--muted); }
   header button:hover { color: var(--text); border-color: var(--accent); }
   .toggle { display: inline-flex; gap: 4px; }
@@ -62,9 +69,10 @@
   .card:hover { border-color: var(--accent); }
   .cover {
     aspect-ratio: 1 / 1;
-    background: var(--cover-bg) center/cover no-repeat;
+    background: var(--cover-bg);
     position: relative;
   }
+  .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .cover.placeholder::after {
     content: "♪";
     position: absolute; inset: 0;
@@ -78,7 +86,7 @@
   .card .album a:hover { color: var(--accent); }
   .card .meta { margin-top: 4px; color: var(--muted); font-size: 10px; display: flex; flex-wrap: wrap; gap: 2px 8px; }
   .card .extras { margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.35; display: flex; flex-direction: column; }
-  .tag { background: var(--panel-strong); color: var(--muted); padding: 1px 6px; border-radius: 3px; font-size: 11px; }
+  .tag { display: inline-block; background: var(--panel-strong); color: var(--muted); padding: 1px 6px; border-radius: 3px; font-size: 11px; }
   .stats { margin-top: 6px; display: flex; gap: 10px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
   .stats span b { color: var(--text); font-weight: 500; }
   .price { color: var(--accent); }
@@ -106,6 +114,31 @@
   td img.thumb { width: 40px; height: 40px; border-radius: 3px; object-fit: cover; display: block; }
 
   .gen { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  @media (max-width: 700px) {
+    body { padding: 16px; }
+    /* 16px stops iOS from zooming in when the field is focused */
+    header input { width: 100%; font-size: 16px; }
+    header .spacer { display: none; }
+    header select { flex: 1 1 40%; max-width: none; min-width: 0; }
+
+    /* List view: each row becomes a compact block; sort with the menu instead */
+    #tbl thead { display: none; }
+    #tbl tbody { display: block; }
+    #tbl tr {
+      display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: 12px;
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+    }
+    #tbl tr:last-child { border-bottom: none; }
+    #tbl td { display: block; padding: 0; border: none; grid-column: 2 / -1; }
+    #tbl td:empty { display: none; }
+    #tbl td.thumb-cell { grid-column: 1; grid-row: 1 / span 6; }
+    #tbl td.artist { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 12px; }
+    #tbl td.year { grid-column: 3; grid-row: 1; font-size: 12px; }
+    #tbl td.country { font-size: 12px; }
+    #tbl td.genre, #tbl td.details { margin-top: 4px; }
+    #tbl td img.thumb { width: 56px; height: 56px; }
+  }
 </style>
 </head>
 <body>
@@ -130,7 +163,10 @@
   </h1>
   <span class="sub" id="sub"></span>
   <span class="spacer"></span>
-  <select id="sort">
+  <input id="search" type="search" placeholder="Search" aria-label="Search the collection">
+  <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
+  <select id="country" aria-label="Country"><option value="">All countries</option></select>
+  <select id="sort" aria-label="Sort by">
     <option value="artist">Sort: Artist</option>
     <option value="album">Sort: Album</option>
     <option value="original_year">Sort: Original year</option>
@@ -145,6 +181,7 @@
 </header>
 
 <div id="grid" class="grid"></div>
+<p id="empty" class="empty" hidden>No releases match.</p>
 <table id="tbl" style="display:none">
   <thead>
     <tr>
@@ -171,7 +208,8 @@
 
   let sortKey = "artist", sortDir = 1, view = "grid";
 
-  $("#sub").textContent = `${DATA.count} releases`;
+  const searchEl = $("#search"), genreEl = $("#genre"), countryEl = $("#country");
+
   $("#gen").textContent = DATA.generated_at ? `updated ${DATA.generated_at.slice(0,10)}` : "";
 
   function esc(s) {
@@ -179,10 +217,30 @@
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
     }[c]));
   }
-  function tags(s) {
-    if (!s) return "";
-    return s.split(",").map(t => `<span class="tag">${esc(t.trim())}</span>`).join(" ");
+  // Genres are comma-separated, but this Discogs genre has commas in its name.
+  const FOLK = "Folk, World, & Country";
+  function splitGenres(s) {
+    s = s || "";
+    const rest = s.replace(FOLK, "").split(",").map(t => t.trim()).filter(Boolean);
+    return s.includes(FOLK) ? [...rest, FOLK] : rest;
   }
+  function tags(list) {
+    return list.map(t => `<span class="tag">${esc(t)}</span>`).join(" ");
+  }
+  // Lowercase and drop accents, so "bjork" finds "Björk".
+  function fold(s) {
+    return String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+  const SEARCH_TEXT = new Map(RELEASES.map(r => [r, fold(
+    [r.artist, r.album, r.genre, r.style, r.original_year, r.year, r.country, r.reissue, r.edition, r.color]
+      .filter(Boolean).join(" ")
+  )]));
+  function addOptions(el, values) {
+    values.forEach(v => el.add(new Option(v, v)));
+  }
+  addOptions(genreEl, [...new Set(RELEASES.flatMap(r => splitGenres(r.genre)))].sort());
+  addOptions(countryEl, DATA.countries);
+
   function money(r) {
     if (r.lowest_price == null) return "";
     const sym = {EUR:"€", USD:"$", GBP:"£"}[r.currency] || r.currency + " ";
@@ -206,7 +264,12 @@
   }
 
   function filtered() {
-    const out = RELEASES.slice();
+    const words = fold(searchEl.value).split(/\s+/).filter(Boolean);
+    const out = RELEASES.filter(r =>
+      (!genreEl.value || splitGenres(r.genre).includes(genreEl.value)) &&
+      (!countryEl.value || r.country === countryEl.value) &&
+      words.every(w => SEARCH_TEXT.get(r).includes(w))
+    );
     out.sort((a, b) => {
       const primary = compareValue(a, b, sortKey, sortDir);
       if (primary) return primary;
@@ -245,7 +308,7 @@
   function renderGrid(rows) {
     gridEl.innerHTML = rows.map(r => {
       const cover = r.cover_path
-        ? `<div class="cover" style="background-image:url('${esc(r.cover_path)}')"></div>`
+        ? `<div class="cover"><img src="${esc(r.cover_path)}" alt="" loading="lazy"></div>`
         : `<div class="cover placeholder"></div>`;
       const y = displayYear(r);
       return `
@@ -267,29 +330,35 @@
   function renderTable(rows) {
     tbody.innerHTML = rows.map(r => `
       <tr>
-        <td>${r.cover_path ? `<img class="thumb" src="${esc(r.cover_path)}" alt="">` : ""}</td>
-        <td>${esc(r.artist)}</td>
+        <td class="thumb-cell">${r.cover_path ? `<img class="thumb" loading="lazy" src="${esc(r.cover_path)}" alt="">` : ""}</td>
+        <td class="artist">${esc(r.artist)}</td>
         <td><a href="https://www.discogs.com/release/${r.release_id}" target="_blank" rel="noopener">${esc(r.album)}</a></td>
-        <td>${tags(r.genre)}</td>
+        <td class="genre">${tags(splitGenres(r.genre))}</td>
         <td class="year">${displayYear(r)}</td>
         <td class="country">${esc(r.country ?? "")}</td>
-        <td>${badges(r)}</td>
+        <td class="details">${badges(r)}</td>
       </tr>
     `).join("");
   }
 
   function render() {
     const rows = filtered();
+    $("#sub").textContent = rows.length === RELEASES.length
+      ? `${RELEASES.length} releases` : `${rows.length} of ${RELEASES.length} releases`;
+    $("#empty").hidden = rows.length > 0;
     if (view === "grid") {
       gridEl.style.display = ""; tblEl.style.display = "none";
       renderGrid(rows);
     } else {
-      gridEl.style.display = "none"; tblEl.style.display = "";
+      gridEl.style.display = "none"; tblEl.style.display = rows.length ? "" : "none";
       renderTable(rows);
     }
     dirEl.textContent = sortDir === 1 ? "▲" : "▼";
   }
 
+  searchEl.addEventListener("input", render);
+  genreEl.addEventListener("change", render);
+  countryEl.addEventListener("change", render);
   sortEl.addEventListener("change", () => { sortKey = sortEl.value; render(); });
   dirEl.addEventListener("click", () => { sortDir *= -1; render(); });
   document.querySelectorAll("#tbl th[data-key]").forEach(th => {

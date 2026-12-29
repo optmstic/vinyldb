@@ -14,7 +14,8 @@ Personal project for browsing and publishing a Discogs vinyl collection.
 - Fetches cover art from Deezer, with Discogs image fallback
 - Supports manual cover overrides through `covers_override.json`
 - Provides a local Flask viewer
-- Generates a static `docs/` site for GitHub Pages
+- Lets you search and filter the collection by genre and country
+- Generates a static `docs/` site for GitHub Pages, with covers shrunk to load fast
 - Includes a GitHub Actions workflow for scheduled collection refreshes
 
 ---
@@ -72,6 +73,7 @@ The GitHub Actions workflow keeps the site in sync with Discogs:
 
 - **Hourly:** fetches discs added to the collection and drops removed ones. If nothing changed, the site isn't rebuilt.
 - **Monthly:** refreshes every disc, to pick up corrections made on Discogs.
+- **On changes to the template or build script in `main`:** rebuilds the site.
 
 GitHub may start scheduled runs late. To update right away, use **Run workflow** in the Actions tab, and tick the checkbox there to refresh every disc.
 
