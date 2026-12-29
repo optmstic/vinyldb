@@ -160,7 +160,9 @@ def request(session, url, params=None, accept_404=False):
         return r.json()
 
 
-def iter_collection(session, username):
+def fetch_collection(session, username):
+    """Return (items, total), where total is the item count Discogs reports."""
+    items = []
     page = 1
     while True:
         data = request(
@@ -168,10 +170,9 @@ def iter_collection(session, username):
             f"{API}/users/{username}/collection/folders/0/releases",
             params={"page": page, "per_page": PER_PAGE},
         )
-        for item in data["releases"]:
-            yield item
+        items.extend(data["releases"])
         if page >= data["pagination"]["pages"]:
-            return
+            return items, data["pagination"]["items"]
         page += 1
 
 
@@ -347,6 +348,26 @@ def upsert(conn, row):
     conn.commit()
 
 
+def prune_removed(conn, items, total):
+    """Delete releases (and their covers) that are no longer in the collection.
+
+    Skipped when the listing is empty or incomplete, so a bad API response
+    can't wipe discs that are still owned.
+    """
+    if not items or len(items) != total:
+        print(f"  warning: got {len(items)} of {total} items, not removing anything", file=sys.stderr)
+        return 0
+    current = {item["basic_information"]["id"] for item in items}
+    stored = conn.execute("SELECT release_id, artist, album FROM releases").fetchall()
+    removed = [row for row in stored if row[0] not in current]
+    for release_id, artist, album in removed:
+        print(f"[removed] {artist} — {album}")
+        conn.execute("DELETE FROM releases WHERE release_id = ?", (release_id,))
+        (COVERS_DIR / f"{release_id}.jpg").unlink(missing_ok=True)
+    conn.commit()
+    return len(removed)
+
+
 def dump_csv(conn):
     cols = [c[0] for c in SCHEMA_COLUMNS]
     rows = conn.execute(f"SELECT {','.join(cols)} FROM releases ORDER BY artist COLLATE NOCASE").fetchall()
@@ -390,7 +411,8 @@ def main():
     master_year_cache = {}
 
     count = 0
-    for i, item in enumerate(iter_collection(discogs, username), 1):
+    items, total = fetch_collection(discogs, username)
+    for i, item in enumerate(items, 1):
         info = item["basic_information"]
         release_id = info["id"]
         artist = format_artists(info.get("artists", []))
@@ -437,9 +459,10 @@ def main():
         upsert(conn, row)
         count += 1
 
+    removed = prune_removed(conn, items, total)
     dump_csv(conn)
     conn.close()
-    print(f"\nDone. {count} releases in {DB_PATH.name} / {CSV_PATH.name}. Covers in covers/.")
+    print(f"\nDone. {count} releases ({removed} removed) in {DB_PATH.name} / {CSV_PATH.name}. Covers in covers/.")
 
 
 if __name__ == "__main__":
