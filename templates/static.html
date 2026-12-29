@@ -7,229 +7,178 @@
 <title>VinylDb</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400..800&display=swap">
 <style>
   :root {
-    color-scheme: light dark;
-    --bg: light-dark(#ffffff, #141414);
-    --panel: light-dark(#f3f3f1, #202020);
-    --ink: light-dark(#111111, #f4f4f2);
-    --muted: light-dark(#63635f, #a5a5a0);
-    --line: light-dark(#deded9, #343432);
-    --yellow: #ffd21f;
-    --red: #d9042b;
-    --gutter: max(4vw, 16px);
+    color-scheme: light;
+    --ink: #0c1330; --muted: #565c78; --line: #d9dce8; --blue: #2447ff; --plain: #dfe1ea;
+    --gutter: max(3.2vw, 16px);
   }
   * { box-sizing: border-box; min-width: 0; }
   [hidden] { display: none !important; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 16px/1.45 Archivo, "Helvetica Neue", Arial, sans-serif;
-  }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.4 Figtree, "Helvetica Neue", Arial, sans-serif; overflow-x: clip; }
   a { color: inherit; text-decoration: none; }
   button, input, select { font: inherit; color: inherit; }
   button, select { cursor: pointer; }
-  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   h1, h2, h3, p { margin: 0; }
-  h1, h2 { font-weight: 850; font-stretch: 112%; line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
-  .wrap { max-width: 1400px; margin: 0 auto; padding: 0 var(--gutter); }
+  h1, h2, .logo { font-family: Anton, Impact, "Arial Narrow", sans-serif; font-weight: 400; line-height: 1.08; overflow-wrap: anywhere; }
 
   /* Top bar */
-  .top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-  .top .wrap { display: flex; align-items: center; gap: 12px 28px; padding-block: 12px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 850; font-stretch: 112%; }
-  .logo svg { width: 36px; height: 36px; flex: none; }
-  #search {
-    flex: 1; max-width: 620px; margin-left: auto; height: 44px; padding: 0 18px;
-    background: var(--panel); border: 1px solid transparent; border-radius: 22px;
-  }
+  .top { position: sticky; top: 0; z-index: 5; background: var(--blue); color: #fff;
+    display: flex; align-items: center; gap: 10px 28px; padding: 14px var(--gutter); }
+  .top :focus-visible { outline-color: #fff; }
+  .logo { font-size: 32px; margin-right: auto; }
+  nav { display: flex; gap: 4px; }
+  nav button { flex: none; min-height: 44px; padding: 0 14px; background: none; border: 0; border-radius: 22px; font-weight: 600; }
+  nav button:not([aria-pressed=true]):hover { background: rgb(255 255 255 / .16); }
+  nav [aria-pressed=true] { background: #fff; color: var(--ink); }
+  #search { width: min(300px, 24vw); height: 44px; padding: 0 16px; background: #fff; color: var(--ink); border: 0; border-radius: 6px; }
   #search::placeholder { color: var(--muted); opacity: 1; }
 
+  /* A record in its sleeve. --v vinyl colour, --l label colour, --out how far it is pulled out */
+  .sleeve { position: relative; aspect-ratio: 1; --out: 42%; }
+  .sleeve > img, .sleeve > .none { position: relative; display: grid; place-items: center; width: 100%; height: 100%;
+    object-fit: cover; background: #161616; color: #888; font-size: 40px; box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 3px 5px 14px rgb(0 0 0 / .32); }
+  .disc { position: absolute; inset: 2.5%; border-radius: 50%; transform: translateX(var(--out)); transition: transform .35s ease-out;
+    box-shadow: 0 4px 12px rgb(0 0 0 / .32); }
+  .disc > *, .wax, .label { position: absolute; inset: 0; border-radius: 50%; }
+  .wax { background: var(--v, #141414); }
+  .wax.see-through { opacity: .78; }
+  /* Grooves, with the smooth gaps between tracks and the run-out by the label */
+  .grooves { background:
+    radial-gradient(closest-side, transparent 41%, rgb(0 0 0 / .16) 41% 42%, transparent 42% 57%, rgb(255 255 255 / .13) 57% 58.2%, transparent 58.2% 72%,
+      rgb(255 255 255 / .13) 72% 73.2%, transparent 73.2% 86%, rgb(255 255 255 / .13) 86% 87.2%, transparent 87.2% 97%, rgb(255 255 255 / .2) 97% 98.4%, rgb(0 0 0 / .3) 98.4%),
+    repeating-radial-gradient(circle, rgb(0 0 0 / .17) 0 1px, transparent 1px 3px);
+    mask: radial-gradient(closest-side, transparent 33%, #000 33.5%); }
+  .shine { background: conic-gradient(from 28deg, transparent 0 4%, rgb(255 255 255 / .3) 9%, transparent 15% 50%, rgb(255 255 255 / .24) 58%, transparent 65%); }
+  .label { inset: 33.5%; overflow: hidden; background: var(--l, #dfe1ea); box-shadow: 0 0 0 1px rgb(0 0 0 / .22); }
+  .label svg { display: block; width: 100%; height: 100%; }
+  .spin { animation: spin 9s linear infinite; }
+  @keyframes spin { to { rotate: 360deg; } }
+
   /* Newest record */
-  .hero { background: var(--yellow); color: #111; overflow: hidden; }
-  .hero .wrap {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    align-items: center; gap: 40px; padding-block: clamp(28px, 4vw, 56px);
-  }
-  .hero .kicker { font-weight: 700; margin-bottom: 12px; }
-  .hero h1 { font-size: clamp(34px, 4.6vw, 64px); }
-  .hero .by { font-size: clamp(18px, 1.8vw, 24px); margin-top: 10px; }
-  .hero .facts { margin-top: 6px; }
-  .btn {
-    display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; margin-top: 24px;
-    background: #111; color: #fff; border: 0; border-radius: 24px; font-weight: 700;
-  }
-  .btn:hover { background: var(--red); }
+  .hero { background: var(--blue); color: #fff; overflow: hidden; }
+  .hero > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; padding: 20px var(--gutter) 48px; }
+  .hero h1 { font-size: clamp(64px, 10.6vw, 168px); }
+  .hero .new { margin-top: 20px; font-size: 19px; }
+  .hero .new b { display: block; font-size: 26px; line-height: 1.2; }
+  .hero .sleeve { width: 64%; --out: 52%; }
+  .btn { display: inline-flex; align-items: center; min-height: 48px; margin-top: 22px; padding: 0 24px; background: #fff; color: var(--ink); border-radius: 6px; font-weight: 700; }
+  .btn:hover { background: var(--ink); color: #fff; }
 
-  /* A sleeve with its record sticking out, in the colour of the pressing */
-  .sleeve { position: relative; width: 72%; aspect-ratio: 1; }
-  .sleeve img, .sleeve .none { position: relative; width: 100%; height: 100%; object-fit: cover; display: grid; box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
-  .disc {
-    position: absolute; inset: 3%; left: 41%; width: 94%; border-radius: 50%;
-    background: var(--vinyl, #161616); box-shadow: 0 6px 16px rgb(0 0 0 / .3);
-  }
-  .disc::before {
-    content: ""; position: absolute; inset: 0; border-radius: 50%;
-    background:
-      conic-gradient(from 20deg, transparent 0 8%, rgb(255 255 255 / .2) 12%, transparent 17% 50%, rgb(255 255 255 / .16) 56%, transparent 62%),
-      repeating-radial-gradient(circle, transparent 0 3px, rgb(0 0 0 / .13) 3px 4px);
-  }
-  .disc::after {
-    content: ""; position: absolute; inset: 33%; border-radius: 50%;
-    background: radial-gradient(circle, #111 0 6%, var(--red) 7%);
-  }
-  .none { background: #111; color: #777; place-items: center; font-size: 72px; }
-
-  /* Product cards */
-  section.shelf { padding-block: clamp(28px, 3.5vw, 48px) 0; }
-  h2 { font-size: clamp(24px, 2.4vw, 32px); }
-  .row {
-    display: grid; grid-auto-flow: column; grid-auto-columns: clamp(150px, 17vw, 220px);
-    gap: 20px; margin-top: 18px; padding: 4px 4px 12px; margin-inline: -4px;
-    overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 4px;
-  }
-  .row .card { scroll-snap-align: start; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 20px; }
-  .card { display: block; }
-  .card .art { position: relative; aspect-ratio: 1; background: var(--panel); overflow: hidden; }
-  .card .art img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s; }
-  .card:hover .art img { transform: scale(1.04); }
-  .card:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
-  .flags { position: absolute; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
-  .flag { padding: 3px 8px; font-size: 13px; line-height: 1.3; font-weight: 700; background: #111; color: #fff; }
-  .flag.limited { background: var(--red); }
-  .flag.color { background: var(--yellow); color: #111; }
-  .card h3 { margin-top: 10px; font-size: 16px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .card p { font-size: 14px; }
-  .card .meta { color: var(--muted); }
-
-  /* Catalogue controls */
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 18px 0 24px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-right: auto; }
-  .chips button, .views button, #sort {
-    min-height: 44px; padding: 0 16px; font-size: 15px;
-    background: transparent; border: 1px solid var(--line); border-radius: 22px;
-  }
-  .chips button:hover, .views button:hover, #sort:hover { border-color: var(--ink); }
-  .chips [aria-pressed=true], .views [aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  #sort { background: var(--bg); }
+  /* Colour wall */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 18px var(--gutter); }
+  .bar h2 { font-size: 30px; margin-right: auto; }
+  #sort, .views button { min-height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-weight: 600; }
+  #sort:hover, .views button:hover { border-color: var(--ink); }
   .views { display: flex; gap: 4px; }
-  .empty { padding: 60px 0; text-align: center; color: var(--muted); }
+  .views [aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+  .card { display: flex; flex-direction: column; gap: 22px; padding: 28px 26px 22px; background: var(--l); overflow: hidden; }
+  .card .sleeve { width: 68%; }
+  .card:hover .sleeve, .card:focus-visible .sleeve { --out: 56%; }
+  .card h3 { font-size: 19px; line-height: 1.2; font-weight: 800; }
+  .card p { font-size: 15px; font-weight: 600; }
+  .card .press { font-weight: 400; }
+  .clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .empty { padding: 80px var(--gutter); text-align: center; color: var(--muted); }
 
   /* List view */
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
-  th { font-size: 14px; color: var(--muted); }
-  th button { background: none; border: 0; padding: 6px 0; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { padding-left: var(--gutter); }
+  th { font-size: 15px; color: var(--muted); }
+  th button { padding: 6px 0; background: none; border: 0; font-weight: 700; }
   th button:hover { color: var(--ink); text-decoration: underline; }
   tbody tr { cursor: pointer; }
-  tbody tr:hover { background: var(--panel); }
-  td a { font-weight: 700; }
+  tbody tr:hover { background: var(--l); }
+  td a { font-weight: 800; }
   td.year, td.country { white-space: nowrap; }
-  td .flags { position: static; }
-  .thumb { width: 52px; height: 52px; object-fit: cover; display: block; background: var(--panel); }
+  td.pic { width: 128px; }
+  td .sleeve { width: 60px; }
 
-  footer { margin-top: 64px; background: #111; color: #cfcfca; font-size: 15px; }
-  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding-block: 32px; }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding: 32px var(--gutter); background: var(--ink); color: #d5d9ec; }
 
   /* Record page */
-  dialog {
-    width: min(1040px, 100vw - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0;
-    border: 0; background: var(--bg); color: var(--ink); overflow: auto;
-  }
-  dialog::backdrop { background: rgb(0 0 0 / .65); }
-  .detail { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-  .stage { background: var(--yellow); padding: 40px 32px; display: grid; align-items: center; overflow: hidden; }
-  .info { padding: 56px 32px 32px; }
-  .info h2 { font-size: clamp(28px, 3.2vw, 42px); }
-  .info .by { font-size: 19px; margin-top: 8px; }
-  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 24px 0 0; font-size: 15px; }
+  dialog { width: min(1100px, 100vw - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; background: #fff; color: var(--ink); overflow: hidden auto; }
+  dialog::backdrop { background: rgb(12 19 48 / .7); }
+  .stage { display: grid; place-items: center start; padding: 48px 40px; overflow: hidden; background: var(--l); }
+  .stage .sleeve { width: 62%; --out: 60%; }
+  .detail { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .info { padding: 60px 36px 36px; }
+  .info h2 { font-size: clamp(32px, 3.6vw, 50px); }
+  .info .by { margin-top: 8px; font-size: 20px; font-weight: 600; }
+  .info .btn { background: var(--blue); color: #fff; }
+  .info .btn:hover { background: var(--ink); }
+  dl { display: grid; grid-template-columns: auto minmax(0, 1fr); margin: 24px 0 0; }
   dt, dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--line); }
-  dt { color: var(--muted); padding-right: 24px; }
-  .more { padding: 24px 32px; border-top: 1px solid var(--line); }
-  .more > h3 { font-size: 20px; }
-  .more .flags { display: none; }
-  .more .row { grid-auto-columns: 140px; }
-  #close {
-    position: sticky; top: 12px; z-index: 2; float: right; width: 44px; height: 44px; margin: 12px 12px -56px 0;
-    border: 0; border-radius: 50%; background: #111; color: #fff; font-size: 22px; line-height: 1;
+  dt { padding-right: 24px; color: var(--muted); }
+  .more > h3 { padding: 22px 36px 14px; font-size: 21px; }
+  .more .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  #close { position: sticky; top: 12px; z-index: 2; float: right; width: 44px; height: 44px; margin: 12px 12px -56px 0; border: 0; border-radius: 50%; background: var(--ink); color: #fff; font-size: 24px; line-height: 1; }
+
+  @media (max-width: 1080px) {
+    .top { flex-wrap: wrap; }
+    nav { order: 3; flex: 1 0 100%; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+    #search { width: min(340px, 52vw); }
   }
-  .info .btn { background: var(--ink); color: var(--bg); }
-  .info .btn:hover { background: var(--red); color: #fff; }
-
   @media (max-width: 760px) {
-    .top .wrap { flex-wrap: wrap; }
-    #search { flex: 1 0 100%; margin: 0; }
-    .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    .hero .sleeve { grid-row: 1; width: 62%; }
-    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
-    .row { grid-auto-columns: 42vw; gap: 14px; }
-    .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); flex: 1 0 calc(100% + var(--gutter) * 2); }
-    .chips button { flex: none; }
+    .logo { font-size: 28px; }
+    .hero > div { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 32px; }
+    .hero .sleeve { grid-row: 1; }
+    .hero h1 { font-size: 21vw; }
+    .bar h2 { flex: 1 0 100%; }
     #sort { flex: 1; }
+    .grid, .more .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .card { padding: 18px 14px 16px; gap: 14px; }
+    .card h3 { font-size: 16px; }
+    .card p { font-size: 14px; }
     .detail { grid-template-columns: minmax(0, 1fr); }
-    .stage { padding: 28px 20px; }
-    .stage .sleeve { width: 64%; }
-    .info, .more { padding: 24px 20px; }
-
+    .stage { padding: 36px 24px; }
+    .info { padding: 24px 20px; }
+    .more > h3 { padding-inline: 20px; }
+  }
+  @media (max-width: 900px) {
     thead { display: none; }
     tbody { display: block; }
-    tr { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-    td { padding: 0; border: 0; grid-column: 2 / -1; }
+    tr { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 12px; padding: 12px var(--gutter); border-bottom: 1px solid var(--line); }
+    td, td:first-child { padding: 0; border: 0; grid-column: 2 / -1; width: auto; }
     td:empty { display: none; }
     td.pic { grid-column: 1; grid-row: 1 / span 5; }
     td.album { grid-column: 2; grid-row: 1; }
     td.year { grid-column: 3; grid-row: 1; }
-    td.details { margin-top: 6px; }
-    .thumb { width: 64px; height: 64px; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 
-<header class="top"><div class="wrap">
-  <a class="logo" href="./" aria-label="VinylDb home">
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="16" fill="#111"/>
-      <circle cx="16" cy="16" r="12.5" fill="none" stroke="#3a3a3a"/>
-      <circle cx="16" cy="16" r="9.8" fill="none" stroke="#3a3a3a"/>
-      <circle cx="16" cy="16" r="7" fill="#ffd21f"/>
-      <circle cx="16" cy="16" r="1.5" fill="#111"/>
-    </svg>
-    VinylDb
-  </a>
-  <input id="search" type="search" placeholder="Search artist, album, year, colour" aria-label="Search the collection">
-</div></header>
+<header class="top">
+  <a class="logo" href="./">VinylDb</a>
+  <nav id="chips" aria-label="Show"></nav>
+  <input id="search" type="search" placeholder="Search records" aria-label="Search the collection">
+</header>
 
 <main>
-  <div id="front">
-    <div class="hero"><div class="wrap" id="hero"></div></div>
-    <section class="shelf wrap">
-      <h2>New arrivals</h2>
-      <div class="row" id="arrivals"></div>
-    </section>
-  </div>
-
-  <section class="shelf wrap">
-    <h2 id="heading">All records</h2>
+  <div class="hero" id="front"><div id="hero"></div></div>
+  <section>
     <div class="bar">
-      <div class="chips" id="chips" role="group" aria-label="Show"></div>
+      <h2 id="heading"></h2>
       <select id="sort" aria-label="Sort by">
+        <option value="date_added:-1">Newest arrivals</option>
+        <option value="date_added:1">Oldest arrivals</option>
         <option value="artist:1">Artist, A to Z</option>
         <option value="artist:-1">Artist, Z to A</option>
         <option value="album:1">Album, A to Z</option>
         <option value="album:-1">Album, Z to A</option>
-        <option value="date_added:-1">Newest arrivals</option>
-        <option value="date_added:1">Oldest arrivals</option>
         <option value="original_year:-1">Year, newest first</option>
         <option value="original_year:1">Year, oldest first</option>
         <option value="country:1" hidden>Country, A to Z</option>
         <option value="country:-1" hidden>Country, Z to A</option>
       </select>
       <div class="views" role="group" aria-label="View">
-        <button id="view-grid" aria-pressed="true">Grid</button>
+        <button id="view-grid" aria-pressed="true">Wall</button>
         <button id="view-list" aria-pressed="false">List</button>
       </div>
     </div>
@@ -241,7 +190,7 @@
         <th><button data-key="artist">Artist</button></th>
         <th><button data-key="original_year">Year</button></th>
         <th><button data-key="country">Country</button></th>
-        <th>Details</th>
+        <th>Pressing</th>
       </tr></thead>
       <tbody></tbody>
     </table>
@@ -249,10 +198,10 @@
   </section>
 </main>
 
-<footer><div class="wrap">
+<footer>
   <span>A personal record collection. Nothing here is for sale.</span>
   <span id="gen"></span>
-</div></footer>
+</footer>
 
 <dialog id="record" aria-labelledby="record-title">
   <button id="close" aria-label="Close">×</button>
@@ -274,10 +223,10 @@
   const CATEGORIES = {
     all: ["All records", () => true],
     color: ["Coloured vinyl", r => r.color],
-    limited: ["Limited editions", r => /limited|numbered/i.test(r.edition || "")],
+    limited: ["Limited", r => /limited|numbered/i.test(r.edition || "")],
     reissue: ["Reissues", r => r.reissue],
   };
-  let sortKey = "artist", sortDir = 1, view = "grid", category = "all";
+  let sortKey = "date_added", sortDir = -1, view = "grid", category = "all";
 
   function esc(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -326,69 +275,93 @@
     return r.reissue + (r.year && r.year !== r.original_year ? ` ${r.year}` : "");
   }
 
-  // Paint the record in the colours Discogs describes; black when it names none.
+  // Paint each record in the vinyl colour Discogs describes; black when it names none.
   const VINYL = {
-    red: "#c8102e", blue: "#1f5fc4", green: "#1f8a4c", yellow: "#f4c81c", orange: "#ef7a1a", pink: "#f277a8",
-    purple: "#6d3aa8", violet: "#6d3aa8", white: "#f1f1ee", cream: "#efe6cc", gold: "#c39a35", silver: "#b9bcc0",
-    clear: "#dfe5e8", grey: "#8b8d90", gray: "#8b8d90", turquoise: "#24b3ae", teal: "#138080", brown: "#6f4426",
-    black: "#161616",
+    red: "#d0142c", blue: "#1f62d0", green: "#1c8a4b", yellow: "#f6cb1d", orange: "#f0781a", pink: "#f57bb0",
+    purple: "#6f3bb0", violet: "#6f3bb0", white: "#f3f2ee", cream: "#efe5c8", gold: "#c99d33", silver: "#b9bdc4",
+    clear: "#e4ecf0", grey: "#8b8e95", gray: "#8b8e95", turquoise: "#22b5b0", teal: "#138080", brown: "#70452a",
+    mint: "#93dcb8", black: "#141414",
   };
-  function vinyl(r) {
-    const words = fold(r.color || "").match(/[a-z]+/g) || [];
-    const c = [...new Set(words.map(w => VINYL[w]).filter(Boolean))];
-    if (!c.length) return r.color ? "conic-gradient(#8b8d90, #555, #a9abad, #666, #8b8d90)" : VINYL.black;
-    if (c.length === 1) return c[0];
-    return `conic-gradient(${[...c, ...c, ...c, c[0]].join(", ")})`;
+  function wax(r) {
+    const text = fold(r.color || "");
+    const c = [...new Set((text.match(/[a-z]+/g) || []).map(w => VINYL[w]).filter(Boolean))];
+    if (r.color && !c.length) c.push("#8b8e95", "#4c5058", "#b9bdc4");
+    if (!c.length) c.push(VINYL.black);
+    // Marbled and swirled pressings get streaks, also when only one colour is named
+    if (c.length === 1 && /marbl|swirl|splatter|smok|flame/.test(text)) c.push(`color-mix(in srgb, ${c[0]}, #fff 55%)`);
+    const at = [0, 9, 17, 30, 38, 52, 61, 70, 83, 91];
+    const paint = c.length === 1 ? c[0]
+      : `conic-gradient(${at.map((p, i) => `${c[i % c.length]} ${p}%`).join(", ")}, ${c[0]} 100%)`;
+    return { paint, clear: /transpar|transluc|clear|crystal/.test(text) };
   }
-  function sleeve(r) {
-    const art = r.cover_path
-      ? `<img src="${esc(r.cover_path)}" alt="Cover of ${esc(r.album)}">` : `<div class="none">♪</div>`;
-    return `<div class="sleeve"><div class="disc" style="--vinyl:${vinyl(r)}"></div>${art}</div>`;
+  // The label takes its colour from the cover (tone is a hue worked out at build time).
+  function tone(r) {
+    return r.tone == null ? "var(--plain)" : `hsl(${r.tone} 72% 74%)`;
   }
-  function flags(r) {
-    return [
-      r.edition && `<span class="flag limited">${esc(r.edition)}</span>`,
-      r.color && `<span class="flag color">${esc(r.color)}</span>`,
-      r.reissue && `<span class="flag">${esc(pressing(r))}</span>`,
-    ].filter(Boolean).join("");
+  function shorten(s, n) {
+    return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
+  }
+  function sleeve(r, { big = false } = {}) {
+    const w = wax(r);
+    const print = big ? `
+      <text x="50" y="25" text-anchor="middle" font-size="8.5" font-weight="800">${esc(shorten(r.artist, 17))}</text>
+      <text x="50" y="76" text-anchor="middle" font-size="7.5" font-weight="600">${esc(shorten(r.album, 20))}</text>
+      <text x="50" y="86" text-anchor="middle" font-size="6.5">${displayYear(r)}</text>` : `
+      <path d="M28 27h44M34 74h32" stroke="#0c1330" stroke-width="5" opacity=".6"/>`;
+    return `
+      <div class="sleeve">
+        <div class="disc">
+          <div class="${big ? "spin" : ""}">
+            <div class="wax${w.clear ? " see-through" : ""}" style="--v:${w.paint}"></div>
+            <div class="label"><svg viewBox="0 0 100 100" fill="#0c1330" aria-hidden="true">${print}
+              <circle cx="50" cy="50" r="46" fill="none" stroke="#0c1330" stroke-opacity=".3"/>
+              <circle cx="50" cy="50" r="4.5"/></svg></div>
+          </div>
+          <div class="grooves"></div><div class="shine"></div>
+        </div>
+        ${r.cover_path ? `<img src="${esc(r.cover_path)}" alt="${big ? `Cover of ${esc(r.album)}` : ""}"${big ? "" : ' loading="lazy"'}>` : `<div class="none">♪</div>`}
+      </div>`;
+  }
+  function colorName(r) {
+    return r.color && (/vinyl/i.test(r.color) ? r.color : `${r.color} vinyl`);
+  }
+  function press(r) {
+    return [colorName(r), r.edition, r.reissue && pressing(r)].filter(Boolean).join(", ");
   }
   function card(r) {
     return `
-      <a class="card" href="#r${r.release_id}">
-        <div class="art">
-          ${r.cover_path ? `<img src="${esc(r.cover_path)}" alt="" loading="lazy">` : ""}
-          <div class="flags">${flags(r)}</div>
+      <a class="card" href="#r${r.release_id}" style="--l:${tone(r)}">
+        ${sleeve(r)}
+        <div>
+          <h3 class="clip">${esc(r.album)}</h3>
+          <p>${[r.artist, displayYear(r)].filter(Boolean).map(esc).join(", ")}</p>
+          <p class="press">${esc(press(r))}</p>
         </div>
-        <h3>${esc(r.album)}</h3>
-        <p>${esc(r.artist)}</p>
-        <p class="meta">${[displayYear(r), r.country].filter(Boolean).map(esc).join(", ")}</p>
       </a>`;
   }
   function tableRow(r) {
     return `
-      <tr data-id="${r.release_id}">
-        <td class="pic">${r.cover_path ? `<img class="thumb" loading="lazy" src="${esc(r.cover_path)}" alt="">` : ""}</td>
+      <tr data-id="${r.release_id}" style="--l:${tone(r)}">
+        <td class="pic">${sleeve(r)}</td>
         <td class="album"><a href="#r${r.release_id}">${esc(r.album)}</a></td>
         <td>${esc(r.artist)}</td>
         <td class="year">${displayYear(r)}</td>
         <td class="country">${esc(r.country)}</td>
-        <td class="details">${flags(r) && `<div class="flags">${flags(r)}</div>`}</td>
+        <td>${esc(press(r))}</td>
       </tr>`;
   }
 
   function renderFront() {
     const r = NEWEST[0];
-    if (!r) { $("#front").hidden = true; return; }
+    if (!r) return;
+    $("#hero").style.setProperty("--l", tone(r));
     $("#hero").innerHTML = `
       <div>
-        <p class="kicker">Just in</p>
-        <h1>${esc(r.album)}</h1>
-        <p class="by">${esc(r.artist)}</p>
-        <p class="facts">${[displayYear(r), r.country, r.color, r.edition, r.reissue && pressing(r)].filter(Boolean).map(esc).join(", ")}</p>
+        <h1>${RELEASES.length} records</h1>
+        <p class="new">Just in <b>${esc(r.album)}</b> ${esc(r.artist)}</p>
         <a class="btn" href="#r${r.release_id}">View record</a>
       </div>
-      ${sleeve(r)}`;
-    $("#arrivals").innerHTML = NEWEST.slice(1, 13).map(card).join("");
+      ${sleeve(r, { big: true })}`;
   }
 
   function render() {
@@ -417,13 +390,13 @@
       ["This pressing", r.reissue && pressing(r)],
       ["Country", r.country],
       ["Edition", r.edition],
-      ["Vinyl", r.color],
+      ["Vinyl", r.color || "Black or not stated"],
       ["Added", isNaN(added) ? "" : added.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })],
     ].filter(f => f[1]);
     const more = RELEASES.filter(o => o !== r && o.artist === r.artist);
     $("#record-body").innerHTML = `
-      <div class="detail">
-        <div class="stage">${sleeve(r)}</div>
+      <div class="detail" style="--l:${tone(r)}">
+        <div class="stage">${sleeve(r, { big: true })}</div>
         <div class="info">
           <h2 id="record-title">${esc(r.album)}</h2>
           <p class="by">${esc(r.artist)}</p>
@@ -443,7 +416,7 @@
   addEventListener("hashchange", showRecord);
 
   chipsEl.innerHTML = Object.entries(CATEGORIES).map(([k, [label, test]]) =>
-    `<button data-cat="${k}">${k === "all" ? "All" : label} (${RELEASES.filter(test).length})</button>`).join("");
+    `<button data-cat="${k}">${k === "all" ? "All" : label}</button>`).join("");
   chipsEl.addEventListener("click", e => {
     const b = e.target.closest("button");
     if (b) { category = b.dataset.cat; render(); }
