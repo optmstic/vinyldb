@@ -21,7 +21,7 @@ DB_PATH = ROOT / "collection.db"
 COVERS_DIR = ROOT / "covers"
 SITE_DIR = ROOT / "docs"
 TEMPLATE = ROOT / "templates" / "static.html"
-COVER_SIZE = 400  # px; about twice the size shown, for sharp high-density screens
+COVER_SIZE = 500  # px; about twice the size shown, for sharp high-density screens
 
 
 def embed_json(data):
