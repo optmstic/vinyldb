@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<title>VinylDb</title>
+<title>Reco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400..800&display=swap">
@@ -28,7 +28,9 @@
   .top { position: sticky; top: 0; z-index: 5; background: var(--blue); color: #fff;
     display: flex; align-items: center; gap: 10px 28px; padding: 14px var(--gutter); }
   .top :focus-visible { outline-color: #fff; }
-  .logo { font-size: 32px; margin-right: auto; }
+  .logo { display: flex; align-items: center; gap: 12px; font-size: 34px; white-space: nowrap; margin-right: auto; }
+  .logo svg { height: 46px; aspect-ratio: 1035 / 627; flex: none; }
+  .logo .flip { display: inline-block; transform: scaleX(-1); }
   nav { display: flex; gap: 4px; }
   nav button { flex: none; min-height: 44px; padding: 0 14px; background: none; border: 0; border-radius: 22px; font-weight: 600; }
   nav button:not([aria-pressed=true]):hover { background: rgb(255 255 255 / .16); }
@@ -125,7 +127,8 @@
     #search { width: min(340px, 52vw); }
   }
   @media (max-width: 760px) {
-    .logo { font-size: 28px; }
+    .logo { font-size: 28px; gap: 8px; }
+    .logo svg { height: 38px; }
     .hero > div { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-bottom: 32px; }
     .hero .sleeve { grid-row: 1; }
     .hero h1 { font-size: 15vw; }
@@ -157,7 +160,10 @@
 <body>
 
 <header class="top">
-  <a class="logo" href="./">VinylDb</a>
+  <a class="logo" href="./" aria-label="Reco, home">
+    <svg viewBox="266 219 1035 627" aria-hidden="true"><g transform="rotate(43 750 570)"><g fill="none" stroke="currentColor" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M540 490C515 435 485 385 497 368C510 352 545 408 576 434C584 400 556 325 574 285C586 256 606 258 618 288C640 334 668 372 692 416"/><path d="M724 426C700 398 740 362 782 338C824 314 872 306 920 320"/><path d="M965 372C945 345 915 315 917 283C920 243 948 224 978 232C1006 242 1018 272 1044 264C1072 252 1062 200 1050 170C1040 142 1034 112 1030 88"/><path d="M972 402C982 370 1030 384 1050 420C1070 452 1044 482 1045 520C1050 546 1085 544 1082 572C1078 602 1050 598 990 542C1000 575 1018 610 1012 632C1000 646 965 618 925 550"/><path d="M960 625C950 668 918 688 868 682C872 715 906 752 895 782C880 800 850 742 822 718C828 752 852 786 860 820C836 800 800 760 782 716"/><path d="M810 742C786 806 700 852 615 825"/><path d="M545 502C498 530 486 592 525 638"/><path d="M495 644L425 690L462 945L595 840"/><path d="M515 742L460 820"/></g><circle cx="612" cy="585" r="22" fill="currentColor"/></g></svg>
+    <span aria-hidden="true">R<span class="flip">E</span>CO</span>
+  </a>
   <nav id="chips" aria-label="Show"></nav>
   <input id="search" type="search" placeholder="Search records" aria-label="Search the collection">
 </header>
