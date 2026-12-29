@@ -56,8 +56,6 @@
   .shine { background: conic-gradient(from 28deg, transparent 0 4%, rgb(255 255 255 / .3) 9%, transparent 15% 50%, rgb(255 255 255 / .24) 58%, transparent 65%); }
   .label { inset: 33.5%; overflow: hidden; background: var(--l, #dfe1ea); box-shadow: 0 0 0 1px rgb(0 0 0 / .22); }
   .label svg { display: block; width: 100%; height: 100%; }
-  .spin { animation: spin 9s linear infinite; }
-  @keyframes spin { to { rotate: 360deg; } }
 
   /* Newest record */
   .hero { background: var(--blue); color: #fff; overflow: hidden; }
@@ -66,7 +64,7 @@
   .hero h1.long { font-size: clamp(38px, 4.8vw, 76px); }
   .hero .new { margin-bottom: 8px; font-size: 20px; font-weight: 600; }
   .hero .by { margin-top: 14px; font-size: 26px; font-weight: 600; }
-  .hero .sleeve { width: 64%; --out: 52%; }
+  .hero .sleeve { width: 60%; --out: 71%; }
   .btn { display: inline-flex; align-items: center; min-height: 48px; margin-top: 22px; padding: 0 24px; background: #fff; color: var(--ink); border-radius: 6px; font-weight: 700; }
   .btn:hover { background: var(--ink); color: #fff; }
 
@@ -107,7 +105,7 @@
   dialog { width: min(1100px, 100vw - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; background: #fff; color: var(--ink); overflow: hidden auto; }
   dialog::backdrop { background: rgb(12 19 48 / .7); }
   .stage { display: grid; place-items: center start; padding: 48px 40px; overflow: hidden; background: var(--l); }
-  .stage .sleeve { width: 62%; --out: 60%; }
+  .stage .sleeve { width: 60%; --out: 71%; }
   .detail { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .info { padding: 60px 36px 36px; }
   .info h2 { font-size: clamp(32px, 3.6vw, 50px); }
@@ -324,7 +322,7 @@
     return `
       <div class="sleeve">
         <div class="disc">
-          <div class="${big ? "spin" : ""}">
+          <div>
             <div class="wax${w.clear ? " see-through" : ""}" style="--v:${w.paint}"></div>
             <div class="label"><svg viewBox="0 0 100 100" fill="#0c1330" aria-hidden="true">${print}
               <circle cx="50" cy="50" r="46" fill="none" stroke="#0c1330" stroke-opacity=".3"/>
