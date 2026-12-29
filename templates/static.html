@@ -164,8 +164,7 @@
   <span class="sub" id="sub"></span>
   <span class="spacer"></span>
   <input id="search" type="search" placeholder="Search" aria-label="Search the collection">
-  <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
-  <select id="style" aria-label="Subgenre"></select>
+  <select id="genre" aria-label="Genre or subgenre"><option value="">All genres</option></select>
   <select id="sort" aria-label="Sort by">
     <option value="artist">Sort: Artist</option>
     <option value="album">Sort: Album</option>
@@ -208,7 +207,7 @@
 
   let sortKey = "artist", sortDir = 1, view = "grid";
 
-  const searchEl = $("#search"), genreEl = $("#genre"), styleEl = $("#style");
+  const searchEl = $("#search"), genreEl = $("#genre");
 
   $("#gen").textContent = DATA.generated_at ? `updated ${DATA.generated_at.slice(0,10)}` : "";
 
@@ -238,24 +237,25 @@
   function splitStyles(s) {
     return (s || "").split(",").map(t => t.trim()).filter(Boolean);
   }
-  [...new Set(RELEASES.flatMap(r => splitGenres(r.genre)))].sort()
-    .forEach(g => genreEl.add(new Option(g, g)));
+  // One menu for both: genres first, then subgenres, with how many discs have each.
+  function addGroup(label, kind, valuesOf) {
+    const counts = new Map();
+    RELEASES.forEach(r => valuesOf(r).forEach(v => counts.set(v, (counts.get(v) || 0) + 1)));
+    const group = document.createElement("optgroup");
+    group.label = label;
+    [...counts.keys()].sort((a, b) => a.localeCompare(b)).forEach(v =>
+      group.append(new Option(`${v} (${counts.get(v)})`, `${kind}:${v}`)));
+    genreEl.append(group);
+  }
+  addGroup("Genres", "genre", r => splitGenres(r.genre));
+  addGroup("Subgenres", "style", r => splitStyles(r.style));
 
   function inGenre(r) {
-    return !genreEl.value || splitGenres(r.genre).includes(genreEl.value);
+    const chosen = genreEl.value;
+    return !chosen ||
+      splitGenres(r.genre).some(g => chosen === `genre:${g}`) ||
+      splitStyles(r.style).some(s => chosen === `style:${s}`);
   }
-  // List only the subgenres found in the chosen genre, with how many discs have each.
-  function fillStyles() {
-    const chosen = styleEl.value;
-    const counts = new Map();
-    RELEASES.filter(inGenre).forEach(r => splitStyles(r.style).forEach(s =>
-      counts.set(s, (counts.get(s) || 0) + 1)));
-    styleEl.replaceChildren(new Option("All subgenres", ""),
-      ...[...counts.keys()].sort((a, b) => a.localeCompare(b))
-        .map(s => new Option(`${s} (${counts.get(s)})`, s)));
-    styleEl.value = counts.has(chosen) ? chosen : "";
-  }
-  fillStyles();
 
   function money(r) {
     if (r.lowest_price == null) return "";
@@ -283,7 +283,6 @@
     const words = fold(searchEl.value).split(/\s+/).filter(Boolean);
     const out = RELEASES.filter(r =>
       inGenre(r) &&
-      (!styleEl.value || splitStyles(r.style).includes(styleEl.value)) &&
       words.every(w => SEARCH_TEXT.get(r).includes(w))
     );
     out.sort((a, b) => {
@@ -373,8 +372,7 @@
   }
 
   searchEl.addEventListener("input", render);
-  genreEl.addEventListener("change", () => { fillStyles(); render(); });
-  styleEl.addEventListener("change", render);
+  genreEl.addEventListener("change", render);
   sortEl.addEventListener("change", () => { sortKey = sortEl.value; render(); });
   dirEl.addEventListener("click", () => { sortDir *= -1; render(); });
   document.querySelectorAll("#tbl th[data-key]").forEach(th => {
