@@ -46,7 +46,6 @@
     border: 1px solid var(--border); border-radius: 4px;
     padding: 6px 10px; font-size: 12px; font-family: inherit; width: 160px;
   }
-  header select { max-width: 130px; }
   .empty { color: var(--muted); text-align: center; padding: 60px 0; }
   header button { color: var(--muted); }
   header button:hover { color: var(--text); border-color: var(--accent); }
@@ -120,7 +119,7 @@
     /* 16px stops iOS from zooming in when the field is focused */
     header input { width: 100%; font-size: 16px; }
     header .spacer { display: none; }
-    header select { flex: 1 1 40%; max-width: none; min-width: 0; }
+    header select { flex: 1 1 40%; min-width: 0; }
 
     /* List view: each row becomes a compact block; sort with the menu instead */
     #tbl thead { display: none; }
@@ -136,7 +135,7 @@
     #tbl td.artist { grid-column: 2; grid-row: 1; color: var(--muted); font-size: 12px; }
     #tbl td.year { grid-column: 3; grid-row: 1; font-size: 12px; }
     #tbl td.country { font-size: 12px; }
-    #tbl td.genre, #tbl td.details { margin-top: 4px; }
+    #tbl td.details { margin-top: 4px; }
     #tbl td img.thumb { width: 56px; height: 56px; }
   }
 </style>
@@ -164,7 +163,6 @@
   <span class="sub" id="sub"></span>
   <span class="spacer"></span>
   <input id="search" type="search" placeholder="Search" aria-label="Search the collection">
-  <select id="genre" aria-label="Genre or subgenre"><option value="">All genres</option></select>
   <select id="sort" aria-label="Sort by">
     <option value="artist">Sort: Artist</option>
     <option value="album">Sort: Album</option>
@@ -187,7 +185,6 @@
       <th></th>
       <th data-key="artist">Artist</th>
       <th data-key="album">Album</th>
-      <th data-key="genre">Genre</th>
       <th data-key="original_year">Year</th>
       <th data-key="country">Country</th>
       <th>Details</th>
@@ -207,7 +204,7 @@
 
   let sortKey = "artist", sortDir = 1, view = "grid";
 
-  const searchEl = $("#search"), genreEl = $("#genre");
+  const searchEl = $("#search");
 
   $("#gen").textContent = DATA.generated_at ? `updated ${DATA.generated_at.slice(0,10)}` : "";
 
@@ -215,16 +212,6 @@
     return String(s ?? "").replace(/[&<>"']/g, c => ({
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
     }[c]));
-  }
-  // Genres are comma-separated, but this Discogs genre has commas in its name.
-  const FOLK = "Folk, World, & Country";
-  function splitGenres(s) {
-    s = s || "";
-    const rest = s.replace(FOLK, "").split(",").map(t => t.trim()).filter(Boolean);
-    return s.includes(FOLK) ? [...rest, FOLK] : rest;
-  }
-  function tags(list) {
-    return list.map(t => `<span class="tag">${esc(t)}</span>`).join(" ");
   }
   // Lowercase and drop accents, so "bjork" finds "Björk".
   function fold(s) {
@@ -234,29 +221,6 @@
     [r.artist, r.album, r.genre, r.style, r.original_year, r.year, r.country, r.reissue, r.edition, r.color]
       .filter(Boolean).join(" ")
   )]));
-  function splitStyles(s) {
-    return (s || "").split(",").map(t => t.trim()).filter(Boolean);
-  }
-  // One menu for both: genres first, then subgenres, with how many discs have each.
-  function addGroup(label, kind, valuesOf) {
-    const counts = new Map();
-    RELEASES.forEach(r => valuesOf(r).forEach(v => counts.set(v, (counts.get(v) || 0) + 1)));
-    const group = document.createElement("optgroup");
-    group.label = label;
-    [...counts.keys()].sort((a, b) => a.localeCompare(b)).forEach(v =>
-      group.append(new Option(`${v} (${counts.get(v)})`, `${kind}:${v}`)));
-    genreEl.append(group);
-  }
-  addGroup("Genres", "genre", r => splitGenres(r.genre));
-  addGroup("Subgenres", "style", r => splitStyles(r.style));
-
-  function inGenre(r) {
-    const chosen = genreEl.value;
-    return !chosen ||
-      splitGenres(r.genre).some(g => chosen === `genre:${g}`) ||
-      splitStyles(r.style).some(s => chosen === `style:${s}`);
-  }
-
   function money(r) {
     if (r.lowest_price == null) return "";
     const sym = {EUR:"€", USD:"$", GBP:"£"}[r.currency] || r.currency + " ";
@@ -282,7 +246,6 @@
   function filtered() {
     const words = fold(searchEl.value).split(/\s+/).filter(Boolean);
     const out = RELEASES.filter(r =>
-      inGenre(r) &&
       words.every(w => SEARCH_TEXT.get(r).includes(w))
     );
     out.sort((a, b) => {
@@ -348,7 +311,6 @@
         <td class="thumb-cell">${r.cover_path ? `<img class="thumb" loading="lazy" src="${esc(r.cover_path)}" alt="">` : ""}</td>
         <td class="artist">${esc(r.artist)}</td>
         <td><a href="https://www.discogs.com/release/${r.release_id}" target="_blank" rel="noopener">${esc(r.album)}</a></td>
-        <td class="genre">${tags(splitGenres(r.genre))}</td>
         <td class="year">${displayYear(r)}</td>
         <td class="country">${esc(r.country ?? "")}</td>
         <td class="details">${badges(r)}</td>
@@ -372,7 +334,6 @@
   }
 
   searchEl.addEventListener("input", render);
-  genreEl.addEventListener("change", render);
   sortEl.addEventListener("change", () => { sortKey = sortEl.value; render(); });
   dirEl.addEventListener("click", () => { sortDir *= -1; render(); });
   document.querySelectorAll("#tbl th[data-key]").forEach(th => {
