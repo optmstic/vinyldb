@@ -4,12 +4,13 @@ Uses the same static template as the GitHub Pages build; data is injected
 inline on each request so edits to the DB or template appear on refresh.
 """
 
-import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, send_from_directory
+
+from build_static import embed_json
 
 ROOT = Path(__file__).parent
 DB_PATH = ROOT / "collection.db"
@@ -48,7 +49,7 @@ def load_data():
 @app.route("/")
 def index():
     html = TEMPLATE.read_text(encoding="utf-8")
-    return html.replace("__EMBEDDED_DATA__", json.dumps(load_data(), ensure_ascii=False))
+    return html.replace("__EMBEDDED_DATA__", embed_json(load_data()))
 
 
 @app.route("/covers/<path:name>")

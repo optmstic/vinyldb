@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: "17 * * * *"   # hourly: only fetch added / drop removed discs
     - cron: "47 3 1 * *"   # monthly: refresh every disc
+  push:                      # republish when the site's design or build changes
+    branches: [main]
+    paths: ["templates/**", "build_static.py", "favicon.svg"]
   workflow_dispatch:         # manual run button
     inputs:
       full:
@@ -17,6 +20,7 @@ concurrency:
 
 env:
   FULL: ${{ github.event.schedule == '47 3 1 * *' || inputs.full == true }}
+  REBUILD: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: write            # needed to push the updated site/ and covers/
@@ -53,7 +57,7 @@ jobs:
       # disabling the schedule after 60 days without repository activity.
       - name: Build static site
         run: |
-          if [ "$FULL" = "true" ] || [ -n "$(git status --porcelain collection.db collection.csv covers/)" ]; then
+          if [ "$FULL" = "true" ] || [ "$REBUILD" = "true" ] || [ -n "$(git status --porcelain collection.db collection.csv covers/)" ]; then
             python build_static.py
           else
             echo "Collection unchanged, not rebuilding."
