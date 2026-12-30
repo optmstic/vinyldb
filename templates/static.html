@@ -324,7 +324,7 @@
   // Background and label colours come from the cover, worked out at build time.
   // --day is also the paper label's colour, in light and dark mode alike.
   function tone(r) {
-    return `--day:${r.tone == null ? "#dfe1ea" : `hsl(${r.tone} 72% 74%)`};--night:${r.night || "#2a2d36"}`;
+    return `--day:${r.day || "#dfe1ea"};--night:${r.night || "#2a2d36"}`;
   }
   function shorten(s, n) {
     return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;

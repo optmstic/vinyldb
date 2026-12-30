@@ -50,11 +50,10 @@ def shrink_cover(src, dest):
 
 @lru_cache(maxsize=None)
 def cover_colours(path, _modified):
-    """Background colours for a cover: (tone, night).
+    """CSS background colours for a cover, for light and dark mode: (day, night).
 
-    tone is the hue (0-359) of its most prominent colour, or None if it has little colour.
-    night is the CSS colour used in dark mode. It follows the cover's own colour and
-    brightness, so grey covers get many greys rather than one.
+    They follow the cover's most prominent colour and its brightness. Covers with little
+    colour get a grey, so there are many greys rather than one.
     """
     try:
         with Image.open(path) as img:
@@ -80,19 +79,23 @@ def cover_colours(path, _modified):
 
     if weight > 8:
         hue = (bucket + offset / weight) / 12 % 1
-        return bucket * 30, night_colour(hue, 0.2 + 0.42 * saturation / weight, 0.18 + 0.2 * brightness)
+        saturation /= weight
+        return (readable(hue, 0.4 + 0.45 * saturation, 0.66 + 0.16 * brightness, dark_text=True),
+                readable(hue, 0.2 + 0.42 * saturation, 0.18 + 0.2 * brightness, dark_text=False))
     hue, cast, _ = colorsys.rgb_to_hsv(*average)
-    return None, night_colour(hue, min(cast * 0.5, 0.1), 0.12 + 0.27 * brightness)
+    return (readable(hue, min(cast, 0.16), 0.68 + 0.22 * brightness, dark_text=True),
+            readable(hue, min(cast * 0.5, 0.1), 0.12 + 0.27 * brightness, dark_text=False))
 
 
-def night_colour(hue, saturation, lightness):
-    """CSS colour, darkened if needed so that white text on it stays easy to read."""
+def readable(hue, saturation, lightness, dark_text):
+    """CSS colour, made lighter or darker if needed so that text on it has a contrast of about 6:1."""
     while True:
         rgb = colorsys.hls_to_rgb(hue, lightness, saturation)
         linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-        if 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.125:  # contrast of about 6:1
+        luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        if luminance > 0.31 if dark_text else luminance < 0.125:
             return "#" + "".join(f"{round(c * 255):02x}" for c in rgb)
-        lightness -= 0.01
+        lightness += 0.01 if dark_text else -0.01
 
 
 def artist_key(name):
@@ -132,7 +135,7 @@ def load_releases():
     unify_artists(releases)
     for r in releases:
         cover = ROOT / r["cover_path"] if r["cover_path"] else None
-        r["tone"], r["night"] = cover_colours(cover, cover.stat().st_mtime) if cover and cover.exists() else (None, None)
+        r["day"], r["night"] = cover_colours(cover, cover.stat().st_mtime) if cover and cover.exists() else (None, None)
     return releases
 
 
