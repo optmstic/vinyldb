@@ -49,21 +49,50 @@ def shrink_cover(src, dest):
 
 
 @lru_cache(maxsize=None)
-def cover_hue(path, _modified):
-    """Hue (0-359) of the most prominent colour on a cover, or None if it has little colour."""
+def cover_colours(path, _modified):
+    """Background colours for a cover: (tone, night).
+
+    tone is the hue (0-359) of its most prominent colour, or None if it has little colour.
+    night is the CSS colour used in dark mode. It follows the cover's own colour and
+    brightness, so grey covers get many greys rather than one.
+    """
     try:
         with Image.open(path) as img:
             img.draft("RGB", (64, 64))
-            pixels = img.convert("RGB").resize((24, 24), Image.Resampling.BOX).tobytes()
+            data = img.convert("RGB").resize((24, 24), Image.Resampling.BOX).tobytes()
     except OSError:
-        return None
-    weights = {}
-    for i in range(0, len(pixels), 3):
-        h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in pixels[i:i + 3]))
+        return None, None
+    pixels = [tuple(c / 255 for c in data[i:i + 3]) for i in range(0, len(data), 3)]
+    average = [sum(channel) / len(pixels) for channel in zip(*pixels)]
+    brightness = 0.299 * average[0] + 0.587 * average[1] + 0.114 * average[2]
+
+    hues = {}  # twelfth of the colour wheel -> [weight, sum of offset * weight, sum of saturation * weight]
+    for pixel in pixels:
+        h, s, v = colorsys.rgb_to_hsv(*pixel)
         if v > 0.27:
-            weights[round(h * 12) % 12] = weights.get(round(h * 12) % 12, 0) + s * s * v
-    hue, weight = max(weights.items(), key=lambda kv: kv[1], default=(0, 0))
-    return hue * 30 if weight > 8 else None
+            bucket = round(h * 12)
+            entry = hues.setdefault(bucket % 12, [0, 0, 0])
+            weight = s * s * v
+            entry[0] += weight
+            entry[1] += (h * 12 - bucket) * weight
+            entry[2] += s * weight
+    bucket, (weight, offset, saturation) = max(hues.items(), key=lambda kv: kv[1][0], default=(0, (0, 0, 0)))
+
+    if weight > 8:
+        hue = (bucket + offset / weight) / 12 % 1
+        return bucket * 30, night_colour(hue, 0.2 + 0.42 * saturation / weight, 0.18 + 0.2 * brightness)
+    hue, cast, _ = colorsys.rgb_to_hsv(*average)
+    return None, night_colour(hue, min(cast * 0.5, 0.1), 0.12 + 0.27 * brightness)
+
+
+def night_colour(hue, saturation, lightness):
+    """CSS colour, darkened if needed so that white text on it stays easy to read."""
+    while True:
+        rgb = colorsys.hls_to_rgb(hue, lightness, saturation)
+        linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        if 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2] < 0.125:  # contrast of about 6:1
+            return "#" + "".join(f"{round(c * 255):02x}" for c in rgb)
+        lightness -= 0.01
 
 
 def artist_key(name):
@@ -103,7 +132,7 @@ def load_releases():
     unify_artists(releases)
     for r in releases:
         cover = ROOT / r["cover_path"] if r["cover_path"] else None
-        r["tone"] = cover_hue(cover, cover.stat().st_mtime) if cover and cover.exists() else None
+        r["tone"], r["night"] = cover_colours(cover, cover.stat().st_mtime) if cover and cover.exists() else (None, None)
     return releases
 
 
