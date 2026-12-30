@@ -9,6 +9,7 @@ import json
 import shutil
 import sqlite3
 import sys
+from collections import Counter
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
@@ -23,6 +24,9 @@ DB_PATH = ROOT / "collection.db"
 COVERS_DIR = ROOT / "covers"
 SITE_DIR = ROOT / "docs"
 TEMPLATE = ROOT / "templates" / "static.html"
+# How a band spells its own name, for bands that Discogs credits in several ways.
+# Others that differ only in spaces, capitals or punctuation use their most common spelling.
+PREFERRED_ARTISTS = ["GusGus", "Godspeed You! Black Emperor"]
 COVER_SIZE = 500  # px; about twice the size shown, for sharp high-density screens
 
 
@@ -60,6 +64,24 @@ def cover_hue(path, _modified):
     return hue * 30 if weight > 8 else None
 
 
+def artist_key(name):
+    """Name without spaces, capitals or punctuation; None for names like "!!!"."""
+    return "".join(c for c in name.casefold() if c.isalnum()) or None
+
+
+def unify_artists(releases):
+    """Give each band one spelling, so its records sort and link together."""
+    spellings = {}
+    for r in releases:
+        spellings.setdefault(artist_key(r["artist"]), Counter())[r["artist"]] += 1
+    chosen = {key: names.most_common(1)[0][0] for key, names in spellings.items()}
+    chosen.update((artist_key(name), name) for name in PREFERRED_ARTISTS)
+    for r in releases:
+        key = artist_key(r["artist"])
+        if key:
+            r["artist"] = chosen[key]
+
+
 def load_releases():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -75,6 +97,7 @@ def load_releases():
     ).fetchall()
     conn.close()
     releases = [dict(r) for r in rows]
+    unify_artists(releases)
     for r in releases:
         cover = ROOT / r["cover_path"] if r["cover_path"] else None
         r["tone"] = cover_hue(cover, cover.stat().st_mtime) if cover and cover.exists() else None
