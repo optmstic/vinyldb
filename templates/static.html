@@ -12,16 +12,19 @@
   :root {
     color-scheme: light dark;
     --page: #fff; --panel: #fff; --ink: #0c1330; --muted: #565c78; --line: #d9dce8; --blue: #2447ff; --foot: #0c1330;
-    --plain: #dfe1ea; --tone: 72% 74%; --edge: rgb(0 0 0 / .06);
+    --edge: rgb(0 0 0 / .06);
     --gutter: max(3.2vw, 16px);
   }
   /* Follows the device's light or dark setting */
   @media (prefers-color-scheme: dark) {
     :root {
       --page: #000; --panel: #111217; --ink: #f4f5fa; --muted: #a6abbf; --line: #2b2e39; --foot: #111217;
-      --plain: #2a2d36; --tone: 48% 27%; --edge: rgb(255 255 255 / .14);
+      --edge: rgb(255 255 255 / .14);
     }
   }
+  /* Background colour taken from a record's cover (see tone() below) */
+  .tone { --l: var(--day); }
+  @media (prefers-color-scheme: dark) { .tone { --l: var(--night); } }
   * { box-sizing: border-box; min-width: 0; }
   [hidden] { display: none !important; }
   /* The page behind an open record stays still; the gutter stops it shifting sideways */
@@ -49,7 +52,7 @@
   #search { width: min(300px, 24vw); height: 44px; padding: 0 16px; background: var(--page); color: var(--ink); border: 0; border-radius: 6px; }
   #search::placeholder { color: var(--muted); opacity: 1; }
 
-  /* A record in its sleeve. --v vinyl colour, --label label colour, --out how far it is pulled out */
+  /* A record in its sleeve. --v vinyl colour, --day label colour, --out how far it is pulled out */
   .sleeve { position: relative; aspect-ratio: 1; --out: 42%; }
   .sleeve > img, .sleeve > .none { position: relative; display: grid; place-items: center; width: 100%; height: 100%;
     object-fit: cover; background: #161616; color: #888; font-size: 40px; box-shadow: 0 0 0 1px var(--edge), 3px 5px 14px rgb(0 0 0 / .32); }
@@ -65,7 +68,7 @@
     repeating-radial-gradient(circle, rgb(0 0 0 / .17) 0 1px, transparent 1px 3px);
     mask: radial-gradient(closest-side, transparent 33%, #000 33.5%); }
   .shine { background: conic-gradient(from 28deg, transparent 0 4%, rgb(255 255 255 / .3) 9%, transparent 15% 50%, rgb(255 255 255 / .24) 58%, transparent 65%); }
-  .label { inset: 33.5%; overflow: hidden; background: var(--label); box-shadow: 0 0 0 1px rgb(0 0 0 / .22); }
+  .label { inset: 33.5%; overflow: hidden; background: var(--day); box-shadow: 0 0 0 1px rgb(0 0 0 / .22); }
   .label svg { display: block; width: 100%; height: 100%; }
 
   /* Newest records */
@@ -200,8 +203,6 @@
         <option value="album:-1">Album, Z to A</option>
         <option value="original_year:-1">Year, newest first</option>
         <option value="original_year:1">Year, oldest first</option>
-        <option value="country:1" hidden>Country, A to Z</option>
-        <option value="country:-1" hidden>Country, Z to A</option>
       </select>
       <div class="views" role="group" aria-label="View">
         <button id="view-grid" aria-pressed="true">Wall</button>
@@ -215,7 +216,7 @@
         <th><button data-key="album">Album</button></th>
         <th><button data-key="artist">Artist</button></th>
         <th><button data-key="original_year">Year</button></th>
-        <th><button data-key="country">Country</button></th>
+        <th>Country</th>
         <th>Pressing</th>
       </tr></thead>
       <tbody></tbody>
@@ -320,11 +321,10 @@
       : `conic-gradient(${at.map((p, i) => `${c[i % c.length]} ${p}%`).join(", ")}, ${c[0]} 100%)`;
     return { paint, clear: /transpar|transluc|clear|crystal/.test(text) };
   }
-  // Background (--l) and label colours come from the cover; tone is a hue worked out at build time.
-  // The background gets deeper in dark mode, while the paper label always stays light.
+  // Background and label colours come from the cover, worked out at build time.
+  // --day is also the paper label's colour, in light and dark mode alike.
   function tone(r) {
-    return r.tone == null ? "--l:var(--plain);--label:#dfe1ea"
-      : `--l:hsl(${r.tone} var(--tone));--label:hsl(${r.tone} 72% 74%)`;
+    return `--day:${r.tone == null ? "#dfe1ea" : `hsl(${r.tone} 72% 74%)`};--night:${r.night || "#2a2d36"}`;
   }
   function shorten(s, n) {
     return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
@@ -358,7 +358,7 @@
   }
   function card(r) {
     return `
-      <a class="card" href="#r${r.release_id}" style="${tone(r)}">
+      <a class="card tone" href="#r${r.release_id}" style="${tone(r)}">
         ${sleeve(r)}
         <div>
           <h3 class="clip">${esc(r.album)}</h3>
@@ -369,7 +369,7 @@
   }
   function tableRow(r) {
     return `
-      <tr data-id="${r.release_id}" style="${tone(r)}">
+      <tr class="tone" data-id="${r.release_id}" style="${tone(r)}">
         <td class="pic">${sleeve(r)}</td>
         <td class="album"><a class="clip" href="#r${r.release_id}">${esc(r.album)}</a></td>
         <td class="artist">${esc(r.artist)}</td>
@@ -422,7 +422,7 @@
     ].filter(f => f[1]);
     const more = RELEASES.filter(o => o !== r && o.band === r.band);
     $("#record-body").innerHTML = `
-      <div class="detail" style="${tone(r)}">
+      <div class="detail tone" style="${tone(r)}">
         <div class="stage">${sleeve(r, { big: true })}</div>
         <div class="info">
           <h2 id="record-title">${esc(r.album)}</h2>
