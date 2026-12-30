@@ -71,7 +71,7 @@ http://127.0.0.1:5000
 
 The GitHub Actions workflow keeps the site in sync with Discogs:
 
-- **Hourly:** fetches discs added to the collection and drops removed ones. If nothing changed, the site isn't rebuilt.
+- **Several times a day:** asked for every 10 minutes, though GitHub skips many of these runs. Fetches discs added to the collection and drops removed ones. If nothing changed, the site isn't rebuilt.
 - **Monthly:** refreshes every disc, to pick up corrections made on Discogs.
 - **On changes to the template or build script in `main`:** rebuilds the site.
 

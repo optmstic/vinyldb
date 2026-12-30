@@ -2,7 +2,9 @@ name: scrape-and-publish
 
 on:
   schedule:
-    - cron: "17 * * * *"   # hourly: only fetch added / drop removed discs
+    # Only fetch added / drop removed discs. GitHub skips many scheduled runs, so
+    # ask for one every 10 minutes to get a check roughly every hour or better.
+    - cron: "4,14,24,34,44,54 * * * *"
     - cron: "47 3 1 * *"   # monthly: refresh every disc
   push:                      # republish when the site's design or build changes
     branches: [main]
