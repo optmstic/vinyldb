@@ -27,6 +27,8 @@ TEMPLATE = ROOT / "templates" / "static.html"
 # How a band spells its own name, for bands that Discogs credits in several ways.
 # Others that differ only in spaces, capitals or punctuation use their most common spelling.
 PREFERRED_ARTISTS = ["GusGus", "Godspeed You! Black Emperor"]
+# Records credited to another name of a band: they keep that name but sort and link with the band.
+SAME_BAND = {"Ghost B.C.": "Ghost"}
 COVER_SIZE = 500  # px; about twice the size shown, for sharp high-density screens
 
 
@@ -80,6 +82,7 @@ def unify_artists(releases):
         key = artist_key(r["artist"])
         if key:
             r["artist"] = chosen[key]
+        r["band"] = SAME_BAND.get(r["artist"], r["artist"])
 
 
 def load_releases():

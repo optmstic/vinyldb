@@ -264,7 +264,7 @@
     return String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
   const SEARCH_TEXT = new Map(RELEASES.map(r => [r, fold(
-    [r.artist, r.album, r.genre, r.style, r.original_year, r.year, r.country, r.reissue, r.edition, r.color]
+    [r.artist, r.band, r.album, r.genre, r.style, r.original_year, r.year, r.country, r.reissue, r.edition, r.color]
       .filter(Boolean).join(" ")
   )]));
 
@@ -289,7 +289,7 @@
       CATEGORIES[category][1](r) && words.every(w => SEARCH_TEXT.get(r).includes(w))
     );
     out.sort((a, b) =>
-      compareValue(a, b, sortKey, sortDir) || compareValue(a, b, "artist") ||
+      compareValue(a, b, sortKey === "artist" ? "band" : sortKey, sortDir) || compareValue(a, b, "band") ||
       compareValue(a, b, "original_year") || compareValue(a, b, "album"));
     return out;
   }
@@ -420,7 +420,7 @@
       ["Vinyl", r.color || "Black or not stated"],
       ["Added", isNaN(added) ? "" : added.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })],
     ].filter(f => f[1]);
-    const more = RELEASES.filter(o => o !== r && o.artist === r.artist);
+    const more = RELEASES.filter(o => o !== r && o.band === r.band);
     $("#record-body").innerHTML = `
       <div class="detail" style="${tone(r)}">
         <div class="stage">${sleeve(r, { big: true })}</div>
@@ -431,7 +431,7 @@
           <a class="btn" href="https://www.discogs.com/release/${r.release_id}" target="_blank" rel="noopener">View on Discogs</a>
         </div>
       </div>
-      ${more.length ? `<div class="more"><h3>More by ${esc(r.artist)}</h3><div class="row">${more.map(card).join("")}</div></div>` : ""}`;
+      ${more.length ? `<div class="more"><h3>More by ${esc(r.band)}</h3><div class="row">${more.map(card).join("")}</div></div>` : ""}`;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   }
