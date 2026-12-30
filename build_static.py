@@ -29,6 +29,8 @@ TEMPLATE = ROOT / "templates" / "static.html"
 PREFERRED_ARTISTS = ["GusGus", "Godspeed You! Black Emperor"]
 # Records credited to another name of a band: they keep that name but sort and link with the band.
 SAME_BAND = {"Ghost B.C.": "Ghost"}
+# Titles to show instead of the one on Discogs, by release id.
+ALBUM_TITLES = {13636246: "Rammstein"}  # officially untitled, but sold and known under this name
 COVER_SIZE = 500  # px; about twice the size shown, for sharp high-density screens
 
 
@@ -134,6 +136,7 @@ def load_releases():
     releases = [dict(r) for r in rows]
     unify_artists(releases)
     for r in releases:
+        r["album"] = ALBUM_TITLES.get(r["release_id"], r["album"])
         cover = ROOT / r["cover_path"] if r["cover_path"] else None
         r["day"], r["night"] = cover_colours(cover, cover.stat().st_mtime) if cover and cover.exists() else (None, None)
     return releases
